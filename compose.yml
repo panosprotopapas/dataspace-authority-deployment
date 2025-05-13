@@ -1,0 +1,34 @@
+x-common: &common
+  restart: "unless-stopped"
+  env_file:
+    - .env
+    - ./secrets/secrets.env
+
+services:
+  keycloak:
+    <<: *common
+    image: ${KC_IMAGE}      
+    ports:
+      - 8080:8080
+  
+  postgres:
+    <<: *common
+    image: ${POSTGRESQL_IMAGE}    
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # clearing-house:
+  #   <<: *common
+  #   build:
+  #     context: ./components/clearing-house
+  #     dockerfile: Dockerfile
+  #   environment:
+  #     CLEARING_HOUSE_JWT_URI: ${CLEARING_HOUSE_JWT_URI}
+  #     CLEARING_HOUSE_ADMIN_IDS: ${CLEARING_HOUSE_ADMIN_IDS}
+  #   ports:
+  #     - 5000:5000
+  #   volumes:
+  #     - ./test.json:/tinydb/db.json
+
+volumes:
+  postgres_data:
