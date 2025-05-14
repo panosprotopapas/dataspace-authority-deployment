@@ -9,7 +9,7 @@ services:
     <<: *common
     image: ${KC_IMAGE}      
     ports:
-      - 8080:8080
+      - 808${INDEX}:8080
   
   postgres:
     <<: *common

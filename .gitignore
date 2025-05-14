@@ -1,3 +1,10 @@
 .env
-secrets.env
+/secrets/secrets.env
+/secrets/ansible_vars_including_secrets.yml
 !/templates/*
+notes.txt
+/secrets/*.p12
+/secrets/nginx.conf
+test.conf
+/participant-files/**
+!/participant-files/.gitkeep
