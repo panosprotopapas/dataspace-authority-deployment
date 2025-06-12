@@ -7,28 +7,25 @@ x-common: &common
 services:
   keycloak:
     <<: *common
-    image: ${KC_IMAGE}      
+    image: ${KC_IMAGE}
     ports:
       - 808${INDEX}:8080
-  
+
   postgres:
     <<: *common
-    image: ${POSTGRESQL_IMAGE}    
+    image: ${POSTGRESQL_IMAGE}
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
-  # clearing-house:
-  #   <<: *common
-  #   build:
-  #     context: ./components/clearing-house
-  #     dockerfile: Dockerfile
-  #   environment:
-  #     CLEARING_HOUSE_JWT_URI: ${CLEARING_HOUSE_JWT_URI}
-  #     CLEARING_HOUSE_ADMIN_IDS: ${CLEARING_HOUSE_ADMIN_IDS}
-  #   ports:
-  #     - 5000:5000
-  #   volumes:
-  #     - ./test.json:/tinydb/db.json
+  logging-house-server:
+    <<: *common
+    image: ${LOGGING_HOUSE_SERVER_IMAGE}
+    ports:
+      - "800${INDEX}:5000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+    volumes:
+      - ./logging-house-server-db:/tinydb
 
 volumes:
   postgres_data:
