@@ -1,0 +1,7 @@
+settings:
+  global.dataPath: /var/www/data
+  GoogleCloudStorage.enabled: false
+  rbac.useFineGrainedAccessControl: true
+  oauthlogin.identityProviders:
+    admin:
+      class: SemanticTreehouse\SIAM\IDP\ReviewAdminFakeIDP

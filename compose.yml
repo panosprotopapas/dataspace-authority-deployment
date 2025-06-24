@@ -27,5 +27,98 @@ services:
     volumes:
       - ./logging-house-server-db:/tinydb
 
+  # STH: Runs database migration script on the database service. Runs to completion whenever the service
+  # `app` is started. If the migration fails, the service will not start. This script is idempotent.
+  migrator:
+    env_file:
+      - .env
+      - ./secrets/secrets.env
+    image: europe-west4-docker.pkg.dev/sacred-sol-99413/sth-public/sth-flyway-db-migration:v3.6
+    command:
+      - migrate
+    depends_on:
+      database:
+        condition: service_healthy
+
+  # STH: Runs the setup script on the app service. Runs once and stops. This script needs to be started
+  # manually. It initializes the database with the necessary tables and data.
+  installer:
+    <<: *common
+    image: curlimages/curl:8.10.0
+    command:
+      - -XPOST
+      - app/api/v1/sth-admin/setup:initialize
+    profiles:
+      - tools
+
+  # STH: The database service. This service is based on the official MariaDB image. It is configured to
+  # use the `sth` database and the `sth-user` user. The service is configured to be healthy when the
+  # database is initialized and ready to accept connections.
+  database:
+    <<: *common
+    image: mariadb:10.6
+    command: ["--lower-case-table-names=1", "--sql-mode=ANSI,TRADITIONAL"]
+    volumes:
+      - sth-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    ports:
+      - 330${INDEX}:3306
+
+  # STH app service. This service is based on the Semantic Treehouse image.
+  app:
+    <<: *common
+    image: ${STH_IMAGE}
+    volumes:
+      - sth-app-data:/var/www/data
+      - ./vocabulary_hub_customizations.yaml:/var/www/config/customizations.yaml
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      database:
+        condition: service_healthy
+      consumer:
+        condition: service_started
+    ports:
+      - 807${INDEX}:80
+
+  # STH: Service that catches e-mails sent by the consumer service. This service is based on the MailCatcher
+  # image.
+  mailcatcher:
+    <<: *common
+    image: dockage/mailcatcher
+    ports:
+      - 108${INDEX}:1080 # Web interface
+      - 202${INDEX}:1025 # SMTP server
+
+  # STH: Service that asynchronously processes messages from the message queue. This service is based on
+  # the STH image. This service handles e.g. asynchronous sending of notification e-mails.
+  consumer:
+    extends: app
+    command: php bin/console messenger:consume async
+    depends_on: !override
+      migrator:
+        condition: service_completed_successfully
+      database:
+        condition: service_healthy
+      mailcatcher:
+        condition: service_started
+    ports: !override []
+    working_dir: /var/www
+
+  oauth2-proxy:
+    image: ${OAUTH2_PROXY_IMAGE}
+    <<: *common
+    ports:
+      - "806${INDEX}:4180"
+
 volumes:
   postgres_data:
+  sth-app-data:
+    external: true
+  sth-db-data:
+    external: true

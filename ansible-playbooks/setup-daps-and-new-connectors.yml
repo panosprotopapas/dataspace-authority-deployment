@@ -1,5 +1,5 @@
 ---
-- name: Create a new Keycloak Realm (DAPS)
+- name: Setup
   hosts: localhost
   vars_prompt:
     - name: "connector_id"
@@ -10,26 +10,27 @@
         - "Enter the url of the connector UI to protect: E.g., https://connector.domain:1234"
       private: false
   tasks:
+    # All
     - name: Load env-vars from secrets.yml
       ansible.builtin.include_vars:
         file: "../secrets/ansible_vars_including_secrets.yml"
-
-    - name: Generate the realm name (OAUTH)
+    # Connector UI
+    - name: Generate the realm name
       set_fact:
         oauth2proxy_realm: "{{ connector_id }}_oauth2proxy"
-
-    - name: Generate random secret for client (OAUTH)
+    # Connector UI & Vocabulary Hub
+    - name: Generate random secret for client
       set_fact:
         client_secret: "{{ lookup('community.general.random_string', length=16, special=false) }}"
-
-    - name: Generate random password for user (OAUTH)
+    # Connector UI
+    - name: Generate random password for user
       set_fact:
         user_password: "{{ lookup('community.general.random_string', length=16, special=false) }}"
-
+    # All
     - name: Generate random password for keystore passwords
       set_fact:
         key_password: "{{ lookup('community.general.random_string', length=16, special=false) }}"
-
+    # Identity Management
     - name: Create the DAPS realm
       community.general.keycloak_realm:
         auth_client_id: "admin-cli"
@@ -41,7 +42,7 @@
         realm: "DAPS"
         state: present
         enabled: true
-
+    # Connector UI
     - name: Create the oauth2proxy realm
       community.general.keycloak_realm:
         auth_client_id: "admin-cli"
@@ -53,8 +54,20 @@
         realm: "{{ oauth2proxy_realm }}"
         state: present
         enabled: true
-
-    - name: Create a client for the connector (DAPS)
+    # Vocabulary Hub
+    - name: Create the vocabulary-hub realm
+      community.general.keycloak_realm:
+        auth_client_id: "admin-cli"
+        auth_keycloak_url: "{{ KC_HOSTNAME }}"
+        auth_realm: "master"
+        auth_username: "admin"
+        auth_password: "{{ KEYCLOAK_ADMIN_PASSWORD }}"
+        id: "VocabularyHub"
+        realm: "VocabularyHub"
+        state: present
+        enabled: true
+    # Identity Management
+    - name: Create a client for the connector
       community.general.keycloak_client:
         auth_client_id: "admin-cli"
         auth_keycloak_url: "{{ KC_HOSTNAME }}"
@@ -82,8 +95,8 @@
             protocol: openid-connect
             protocolMapper: dat-mapper
         state: present
-
-    - name: Create a client for the connector (OAUTH)
+    # Connector UI
+    - name: Create a client for the connector
       community.general.keycloak_client:
         auth_client_id: "admin-cli"
         auth_keycloak_url: "{{ KC_HOSTNAME }}"
@@ -111,8 +124,40 @@
             protocol: openid-connect
             protocolMapper: oidc-audience-mapper
         state: present
-
-    - name: Request token from Keycloak (DAPS)
+    # Vocabulary Hub
+    - name: Create a client for the connector
+      community.general.keycloak_client:
+        auth_client_id: "admin-cli"
+        auth_keycloak_url: "{{ KC_HOSTNAME }}"
+        auth_realm: master
+        auth_username: admin
+        auth_password: "{{ KEYCLOAK_ADMIN_PASSWORD }}"
+        realm: "VocabularyHub"
+        client_id: "vocabulary-hub"
+        direct_access_grants_enabled: true
+        enabled: true
+        redirect_uris:
+          [
+            "https://{{ STH_SUBDOMAIN }}.{{ KC_DOMAIN }}:{{ KC_PORT }}/oauth2/callback",
+          ]
+        web_origins: ["*"]
+        standard_flow_enabled: true
+        clientAuthenticatorType: "client-secret"
+        secret: "{{ OAUTH2_PROXY_CLIENT_SECRET }}"
+        protocol_mappers:
+          - config:
+              introspection.token.claim: true
+              access.token.claim: true
+              lightwight.claim: false
+              id.token.claim: false
+              included.client.audience: "vocabulary-hub"
+            consentRequired: false
+            name: "vocabulary-hub_audience"
+            protocol: openid-connect
+            protocolMapper: oidc-audience-mapper
+        state: present
+    # All
+    - name: Request token from Keycloak
       uri:
         url: "{{ KC_HOSTNAME }}/realms/master/protocol/openid-connect/token"
         method: POST
@@ -126,12 +171,12 @@
           Content-Type: "application/x-www-form-urlencoded"
         return_content: true
       register: token_response
-
+    # All
     - name: Set access token as a fact
       set_fact:
         keycloak_token: "{{ token_response.json.access_token }}"
-
-    - name: Get client-uuid using clientId/client-name (DAPS)
+    # Identity Management
+    - name: Get client-uuid using clientId/client-name
       uri:
         url: "{{ KC_HOSTNAME }}/admin/realms/DAPS/clients?clientId={{ connector_id }}"
         method: GET
@@ -139,12 +184,12 @@
           Authorization: "Bearer {{ keycloak_token }}"
         return_content: true
       register: response
-
-    - name: Set client-uuid as a fact (DAPS)
+    # Identity Managament
+    - name: Set client-uuid as a fact
       set_fact:
         client_uuid: "{{ response.json[0].id }}"
-
-    - name: Create user in Keycloak via POST (OAUTH)
+    # Connector UI
+    - name: Create user in Keycloak via POST
       uri:
         url: "{{ KC_HOSTNAME }}/admin/realms/{{ oauth2proxy_realm }}/users"
         method: POST
@@ -163,14 +208,34 @@
               temporary: true
         status_code: 201
       register: create_user_response
-
+    # Vocabulary Hub
+    - name: Create user in Keycloak via POST
+      uri:
+        url: "{{ KC_HOSTNAME }}/admin/realms/VocabularyHub/users"
+        method: POST
+        headers:
+          Content-Type: "application/json"
+          Authorization: "Bearer {{ keycloak_token }}"
+        body_format: json
+        body:
+          username: "{{ connector_id }}"
+          email: "{{ connector_id }}@change-me.com"
+          enabled: true
+          emailVerified: true
+          credentials:
+            - type: "password"
+              value: "{{ user_password }}"
+              temporary: true
+        status_code: 201
+      register: create_user_response
+    # All
     - name: Ensure participant-files directory exists for participant
       ansible.builtin.file:
         path: "../participant-files/{{ connector_id }}"
         state: directory
         mode: "0700"
-
-    - name: Download keystore using curl (DAPS)
+    # Identity Management
+    - name: Download keystore using curl
       ansible.builtin.shell: |
         curl -X POST "{{ KC_HOSTNAME }}/admin/realms/DAPS/clients/{{ client_uuid }}/certificates/jwt.credential/generate-and-download" \
           -H "Content-Type: application/json" \
@@ -179,7 +244,7 @@
           --output ../participant-files/"{{ connector_id }}"/keystore.p12 --insecure
       args:
         creates: "../participant-files/{{ connector_id }}/keystore.p12"
-
+    # All
     - name: Write .env file for participant
       ansible.builtin.copy:
         dest: "../participant-files/{{ connector_id }}/ds_authority.env"
@@ -187,31 +252,32 @@
           MY_EDC_PARTICIPANT_ID="{{ connector_id }}"
           KC_HOSTNAME="{{ KC_HOSTNAME }}"
           EDC_KEYSTORE_PASSWORD="{{ key_password }}"
+          LOGGING_HOUSE_SERVER_HOSTNAME={{ LHS_HOSTNAME }}
           OAUTH2_PROXY_CLIENT_ID={{ oauth2proxy_realm }}_client
           OAUTH2_PROXY_OIDC_ISSUER_URL="{{ KC_HOSTNAME }}/realms/{{ oauth2proxy_realm }}"
           OAUTH2_PROXY_CLIENT_SECRET={{ client_secret }}
-          LOGGING_HOUSE_SERVER_HOSTNAME={{ LHS_HOSTNAME }}
         mode: "0600"
-
+    # All
     - name: Write instructions for participant
       ansible.builtin.copy:
         dest: "../participant-files/{{ connector_id }}/instructions.txt"
         content: |
-          1. Place the keystore.p12 and ds_authority.env files inside your secrets folder.
+          1. Place the keystore.p12 and ds_authority.env file inside your secrets folder.
           2. Run the setup.sh script.
           3. Fix your proxy between the outside world and your docker deployment of the connector. For an example of how this can be done using nginx, consult nginx.conf.
           4. docker compose up -d
           5. To enter the connector's UI please use the following credentials. It is required to change this initial password. Ensure the new password is secure!
              username=admin
              temporary_password={{ user_password }}
+          6. To access the Vocabulary Hub please use the following credentials. It is required to change this initial password. Ensure the new password is secure!
+             username={{ connector_id }}
+             temporary_password={{ user_password }}
         mode: "0600"
-
+    # All
     - name: Message user
       ansible.builtin.debug:
         msg:
           - "Keycloak has been configured for Data Space Identity Management usage and for authenticated access to components of connector: {{ connector_id }}."
-          - "Realm created/updated: {{ oauth2proxy_realm }}"
           - "The keystore file for connector {{ connector_id }} has been stored at ../participant-files/{{ connector_id }}/keystore.p12"
-          - "In the same folder a ds_authority.env has been created with values necessary to deploy the participant's stack, as well as some instruction to do so."
-          - "Files ../participant-files/{{ connector_id }}/ds_authority.env and ../participant-files/{{ connector_id }}/instructions.txt have been created."
-          - "The information in these files must be securely transmitted to participant {{ connector_id }}."
+          - "In the same folder ds_authority.env files has been created with values necessary to deploy the participant's stack, as well as some instruction on how to do so."
+          - "All files must be securely transmitted to participant {{ connector_id }}."
