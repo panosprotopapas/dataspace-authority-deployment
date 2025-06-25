@@ -3,11 +3,12 @@
   hosts: localhost
   vars_prompt:
     - name: "connector_id"
-      prompt: "Enter connector-id to add as a client in DAPS realm"
+      prompt: "Enter connector-id to add as participant to UFDS"
       private: false
     - name: "protected_uri"
-      prompt:
-        - "Enter the url of the connector UI to protect: E.g., https://connector.domain:1234"
+      prompt: |
+        Enter the url of the connector UI to protect: E.g., https://connector.domain:1234
+        It is assumed that the /api/dsp of this url is the connector's data space protocol endpoint.
       private: false
   tasks:
     # All
@@ -244,6 +245,16 @@
           --output ../participant-files/"{{ connector_id }}"/keystore.p12 --insecure
       args:
         creates: "../participant-files/{{ connector_id }}/keystore.p12"
+    # Broker
+    - name: Add new participating connector's /api/dsp endpoint in Broker
+      uri:
+        url: "{{ BROKER_HOSTNAME }}/connectors"
+        method: POST
+        headers:
+          Content-Type: "application/json"
+        body_format: json
+        body:
+          connector: "{{ protected_uri }}/api/dsp"
     # All
     - name: Write .env file for participant
       ansible.builtin.copy:
@@ -253,6 +264,7 @@
           KC_HOSTNAME="{{ KC_HOSTNAME }}"
           EDC_KEYSTORE_PASSWORD="{{ key_password }}"
           LOGGING_HOUSE_SERVER_HOSTNAME={{ LHS_HOSTNAME }}
+          BROKER_HOSTNAME={{ BROKER_HOSTNAME }}
           OAUTH2_PROXY_CLIENT_ID={{ oauth2proxy_realm }}_client
           OAUTH2_PROXY_OIDC_ISSUER_URL="{{ KC_HOSTNAME }}/realms/{{ oauth2proxy_realm }}"
           OAUTH2_PROXY_CLIENT_SECRET={{ client_secret }}

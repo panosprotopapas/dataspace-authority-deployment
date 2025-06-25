@@ -9,7 +9,7 @@ services:
     <<: *common
     image: ${KC_IMAGE}
     ports:
-      - 808${INDEX}:8080
+      - 8300:8080
 
   postgres:
     <<: *common
@@ -21,19 +21,19 @@ services:
     <<: *common
     image: ${LOGGING_HOUSE_SERVER_IMAGE}
     ports:
-      - "800${INDEX}:5000"
+      - "8310:5000"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
     volumes:
-      - ./logging-house-server-db:/tinydb
+      - ./component-data/logging-house-server/database:/tinydb
 
   # STH: Runs database migration script on the database service. Runs to completion whenever the service
   # `app` is started. If the migration fails, the service will not start. This script is idempotent.
   migrator:
+    image: europe-west4-docker.pkg.dev/sacred-sol-99413/sth-public/sth-flyway-db-migration:v3.6
     env_file:
       - .env
       - ./secrets/secrets.env
-    image: europe-west4-docker.pkg.dev/sacred-sol-99413/sth-public/sth-flyway-db-migration:v3.6
     command:
       - migrate
     depends_on:
@@ -67,7 +67,7 @@ services:
       timeout: 5s
       retries: 6
     ports:
-      - 330${INDEX}:3306
+      - 8350:3306
 
   # STH app service. This service is based on the Semantic Treehouse image.
   app:
@@ -75,7 +75,7 @@ services:
     image: ${STH_IMAGE}
     volumes:
       - sth-app-data:/var/www/data
-      - ./vocabulary_hub_customizations.yaml:/var/www/config/customizations.yaml
+      - ./component-data/vocabulary-hub/customizations.yaml:/var/www/config/customizations.yaml
     depends_on:
       migrator:
         condition: service_completed_successfully
@@ -84,7 +84,7 @@ services:
       consumer:
         condition: service_started
     ports:
-      - 807${INDEX}:80
+      - 8330:80
 
   # STH: Service that catches e-mails sent by the consumer service. This service is based on the MailCatcher
   # image.
@@ -92,8 +92,8 @@ services:
     <<: *common
     image: dockage/mailcatcher
     ports:
-      - 108${INDEX}:1080 # Web interface
-      - 202${INDEX}:1025 # SMTP server
+      - 8340:1080 # Web interface
+      - 8341:1025 # SMTP server
 
   # STH: Service that asynchronously processes messages from the message queue. This service is based on
   # the STH image. This service handles e.g. asynchronous sending of notification e-mails.
@@ -114,7 +114,28 @@ services:
     image: ${OAUTH2_PROXY_IMAGE}
     <<: *common
     ports:
-      - "806${INDEX}:4180"
+      - "8331:4180"
+
+  broker-publisher:
+    <<: *common
+    image: ${BROKER_PUBLISHER_IMAGE}
+    ports:
+      - "8320:5000"
+    volumes:
+      - ./component-data/broker-publisher/database:/tinydb
+    depends_on:
+      - mosquitto
+
+  mosquitto:
+    <<: *common
+    image: eclipse-mosquitto:latest
+    ports:
+      - "8321:1883"
+    volumes:
+      - ./component-data/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./component-data/mosquitto/passwd.env:/mosquitto/config/passwd.env:ro
+      - ./component-data/mosquitto/entrypoint.sh:/entrypoint.sh
+    entrypoint: ["/entrypoint.sh"]
 
 volumes:
   postgres_data:

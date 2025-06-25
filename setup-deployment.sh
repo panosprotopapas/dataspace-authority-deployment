@@ -34,6 +34,12 @@ read -p "Enter the subdomain: " STH_SUBDOMAIN
 echo "Resulting url for Logging House Server based on user input: https://${STH_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}"
 echo ""
 
+echo "The accessible by all data space participants Broker MQTT Publisher and API will be of the form: \
+https://<subdomain>.${KC_DOMAIN}:${KC_PORT}"
+read -p "Enter the subdomain: " BROKER_SUBDOMAIN
+echo "Resulting url for Logging House Server based on user input: https://${BROKER_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}"
+echo ""
+
 # Create .env based on template and provided values
 cp ./templates/.env .env
 ENV_FILE=".env"
@@ -61,6 +67,9 @@ echo "OAUTH2_PROXY_OIDC_ISSUER_URL=\"https://${KC_SUBDOMAIN}.${KC_DOMAIN}:${KC_P
 echo "LHS_SUBDOMAIN=\"$LHS_SUBDOMAIN\"" >> "$ENV_FILE"
 echo "LHS_SUBDOMAIN: \"$LHS_SUBDOMAIN\"" >> "$ANSIBLE_VARS_YML"
 echo "LHS_HOSTNAME: \"https://${LHS_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}\"" >> "$ANSIBLE_VARS_YML"
+echo "BROKER_SUBDOMAIN=\"$BROKER_SUBDOMAIN\"" >> "$ENV_FILE"
+echo "BROKER_SUBDOMAIN: \"$BROKER_SUBDOMAIN\"" >> "$ANSIBLE_VARS_YML"
+echo "BROKER_HOSTNAME: \"https://${BROKER_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}\"" >> "$ANSIBLE_VARS_YML"
 echo "OAUTH2_PROXY_REDIRECT_URL=\"https://${STH_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}\"" >> "$ENV_FILE"
 echo "EDC_OAUTH_PROVIDER_AUDIENCE=\"https://${KC_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}/realms/DAPS\"" >> "$ENV_FILE"
 echo "EDC_OAUTH_PROVIDER_JWKS_URL=\"https://${KC_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}/realms/DAPS/protocol/openid-connect/certs\"" >> "$ENV_FILE"
@@ -82,7 +91,7 @@ echo ""
 set -a
 source ${ENV_FILE}
 set +a
-envsubst '${STH_SUBDOMAIN} ${KC_PORT} ${KC_DOMAIN} ${LHS_SUBDOMAIN} ${KC_SUBDOMAIN} ${INTERNAL_IP} ${INDEX}' < ./templates/nginx.conf > ./secrets/nginx.conf
+envsubst '${BROKER_SUBDOMAIN} ${STH_SUBDOMAIN} ${KC_PORT} ${KC_DOMAIN} ${LHS_SUBDOMAIN} ${KC_SUBDOMAIN} ${INTERNAL_IP}' < ./templates/nginx.conf > ./secrets/nginx.conf
 
 # Create secrets
 SECRETS_FILE="./secrets/secrets.env"
@@ -91,7 +100,6 @@ echo ""
 mkdir -p ./secrets
 > "$SECRETS_FILE"
 
-# Generate OAUTH2_PROXY_COOKIE_SECRET automatically
 OAUTH2_PROXY_COOKIE_SECRET=$(dd if=/dev/urandom bs=32 count=1 2>/dev/null | base64 | tr -d -- '\n' | tr -- '+/' '-_')
 echo "OAUTH2_PROXY_COOKIE_SECRET=\"$OAUTH2_PROXY_COOKIE_SECRET\"" >> "$SECRETS_FILE"
 
@@ -109,13 +117,20 @@ OAUTH2_PROXY_CLIENT_SECRET=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
 echo "OAUTH2_PROXY_CLIENT_SECRET=\"$OAUTH2_PROXY_CLIENT_SECRET\"" >> "$SECRETS_FILE"
 echo "OAUTH2_PROXY_CLIENT_SECRET: \"$OAUTH2_PROXY_CLIENT_SECRET\"" >> "$ANSIBLE_VARS_YML"
 
+MQTT_ADMIN_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
+echo "MQTT_ADMIN_PASSWORD=\"$MQTT_ADMIN_PASSWORD\"" >> "$SECRETS_FILE"
+MQTT_USER_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
+echo "MQTT_USER_PASSWORD=\"$MQTT_USER_PASSWORD\"" >> "$SECRETS_FILE"
+echo "MQTT_USER_PASSWORD: \"$MQTT_USER_PASSWORD\"" >> "$ANSIBLE_VARS_YML"
+
 read -sp "Enter a secure password for the Keycloak admin account: " KEYCLOAK_ADMIN_PASSWORD
+echo ""
 echo ""
 echo "KEYCLOAK_ADMIN_PASSWORD=\"$KEYCLOAK_ADMIN_PASSWORD\"" >> "$SECRETS_FILE"
 echo "KEYCLOAK_ADMIN_PASSWORD: \"$KEYCLOAK_ADMIN_PASSWORD\"" >> "$ANSIBLE_VARS_YML"
 
 # Message user
-echo "Four files have been created. A .env file, a ./secrets/secrets.env file, a ./secrets/ansible_vars_including_secrets.yml, \
+echo "Four files have been created. An .env file, a ./secrets/secrets.env file, a ./secrets/ansible_vars_including_secrets.yml, \
 and a ./secrets/nginx.conf file. Note that the ./secrets/nginx.conf is intended as a sample of the configuration file \
 you need to add to the proxy server set up on your internal network. It is created for Nginx and assuming \
 certificates are produced using letsencrypt. However, due to the many moving parts, even when using the same \
