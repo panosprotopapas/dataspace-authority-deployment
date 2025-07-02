@@ -34,10 +34,10 @@ read -p "Enter the subdomain: " STH_SUBDOMAIN
 echo "Resulting url for Logging House Server based on user input: https://${STH_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}"
 echo ""
 
-echo "The accessible by all data space participants Broker MQTT Publisher and API will be of the form: \
+echo "The accessible by all data space participants Broker API will be of the form: \
 https://<subdomain>.${KC_DOMAIN}:${KC_PORT}"
 read -p "Enter the subdomain: " BROKER_SUBDOMAIN
-echo "Resulting url for Logging House Server based on user input: https://${BROKER_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}"
+echo "Resulting root-url for Broker API based on user input: https://${BROKER_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}"
 echo ""
 
 # Create .env based on template and provided values
@@ -69,7 +69,7 @@ echo "LHS_SUBDOMAIN: \"$LHS_SUBDOMAIN\"" >> "$ANSIBLE_VARS_YML"
 echo "LHS_HOSTNAME: \"https://${LHS_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}\"" >> "$ANSIBLE_VARS_YML"
 echo "BROKER_SUBDOMAIN=\"$BROKER_SUBDOMAIN\"" >> "$ENV_FILE"
 echo "BROKER_SUBDOMAIN: \"$BROKER_SUBDOMAIN\"" >> "$ANSIBLE_VARS_YML"
-echo "BROKER_HOSTNAME: \"https://${BROKER_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}\"" >> "$ANSIBLE_VARS_YML"
+echo "BROKER_API_ROOT: \"https://${BROKER_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}\"" >> "$ANSIBLE_VARS_YML"
 echo "OAUTH2_PROXY_REDIRECT_URL=\"https://${STH_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}\"" >> "$ENV_FILE"
 echo "EDC_OAUTH_PROVIDER_AUDIENCE=\"https://${KC_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}/realms/DAPS\"" >> "$ENV_FILE"
 echo "EDC_OAUTH_PROVIDER_JWKS_URL=\"https://${KC_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}/realms/DAPS/protocol/openid-connect/certs\"" >> "$ENV_FILE"
@@ -83,9 +83,17 @@ echo "INTERNAL_IP=\"$INTERNAL_IP\"" >> "$ENV_FILE"
 echo ""
 
 # Ask for the dataspace admin connector id
-read -p "Enter the participant-id (connector-id) used by the data space admin or authority: " DATASPACE_ADMIN_PARTICIPANT_ID
+read -p "Enter the connector-id used by the data space admin or authority: " DATASPACE_ADMIN_PARTICIPANT_ID
 echo "DATASPACE_ADMIN_PARTICIPANT_ID=\"$DATASPACE_ADMIN_PARTICIPANT_ID\"" >> "$ENV_FILE"
 echo ""
+
+# Add the broker user/admin usernames
+BROKER_ADMIN_USERNAME="admin"
+echo "BROKER_ADMIN_USERNAME=\"$BROKER_ADMIN_USERNAME\"" >> "$ENV_FILE"
+echo "BROKER_ADMIN_USERNAME: \"$BROKER_ADMIN_USERNAME\"" >> "$ANSIBLE_VARS_YML"
+BROKER_USERNAME="ufds"
+echo "BROKER_USERNAME=\"$BROKER_USERNAME\"" >> "$ENV_FILE"
+echo "BROKER_USERNAME: \"$BROKER_USERNAME\"" >> "$ANSIBLE_VARS_YML"
 
 # Load environment variables from .env into the current shell and create the (sample) nginx.conf files
 set -a
@@ -117,11 +125,13 @@ OAUTH2_PROXY_CLIENT_SECRET=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
 echo "OAUTH2_PROXY_CLIENT_SECRET=\"$OAUTH2_PROXY_CLIENT_SECRET\"" >> "$SECRETS_FILE"
 echo "OAUTH2_PROXY_CLIENT_SECRET: \"$OAUTH2_PROXY_CLIENT_SECRET\"" >> "$ANSIBLE_VARS_YML"
 
-MQTT_ADMIN_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
-echo "MQTT_ADMIN_PASSWORD=\"$MQTT_ADMIN_PASSWORD\"" >> "$SECRETS_FILE"
-MQTT_USER_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
-echo "MQTT_USER_PASSWORD=\"$MQTT_USER_PASSWORD\"" >> "$SECRETS_FILE"
-echo "MQTT_USER_PASSWORD: \"$MQTT_USER_PASSWORD\"" >> "$ANSIBLE_VARS_YML"
+BROKER_ADMIN_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
+echo "BROKER_ADMIN_PASSWORD=\"$BROKER_ADMIN_PASSWORD\"" >> "$SECRETS_FILE"
+echo "BROKER_ADMIN_PASSWORD: \"$BROKER_ADMIN_PASSWORD\"" >> "$ANSIBLE_VARS_YML"
+BROKER_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
+echo "BROKER_PASSWORD=\"$BROKER_PASSWORD\"" >> "$SECRETS_FILE"
+echo "BROKER_PASSWORD: \"$BROKER_PASSWORD\"" >> "$ANSIBLE_VARS_YML"
+
 
 read -sp "Enter a secure password for the Keycloak admin account: " KEYCLOAK_ADMIN_PASSWORD
 echo ""

@@ -5,16 +5,21 @@
     - name: "connector_id"
       prompt: "Enter connector-id to add as participant to UFDS"
       private: false
-    - name: "protected_uri"
+    - name: "connector_hostname"
       prompt: |
-        Enter the url of the connector UI to protect: E.g., https://connector.domain:1234
-        It is assumed that the /api/dsp of this url is the connector's data space protocol endpoint.
+        Enter the connector hostname of the connector-ui's URL that must be protected. This must be of the form https://{connector hostname}, e.g., https://connector.domain:443
+        Note that the port, even if default (443) MUST be entered.
       private: false
   tasks:
     # All
     - name: Load env-vars from secrets.yml
       ansible.builtin.include_vars:
         file: "../secrets/ansible_vars_including_secrets.yml"
+    # Parse connector_hostname into domain and port
+    - name: Extract connector domain and port
+      set_fact:
+        connector_domain: "{{ connector_hostname.split(':')[0] }}"
+        connector_port: "{{ connector_hostname.split(':')[1] | default('443') }}"
     # Connector UI
     - name: Generate the realm name
       set_fact:
@@ -108,7 +113,7 @@
         client_id: "{{ oauth2proxy_realm }}_client"
         direct_access_grants_enabled: true
         enabled: true
-        redirect_uris: ["{{ protected_uri }}/oauth2/callback"]
+        redirect_uris: ["https://{{ connector_hostname }}/oauth2/callback"]
         web_origins: ["*"]
         standard_flow_enabled: true
         clientAuthenticatorType: "client-secret"
@@ -248,13 +253,17 @@
     # Broker
     - name: Add new participating connector's /api/dsp endpoint in Broker
       uri:
-        url: "{{ BROKER_HOSTNAME }}/connectors"
+        url: "{{ BROKER_API_ROOT }}/connectors"
         method: POST
         headers:
           Content-Type: "application/json"
         body_format: json
         body:
-          connector: "{{ protected_uri }}/api/dsp"
+          connector_dsp: "https://{{ connector_hostname }}/api/dsp"
+          connector_id: "{{ connector_id }}"
+        user: "{{ BROKER_ADMIN_USERNAME }}"
+        password: "{{ BROKER_ADMIN_PASSWORD }}"
+        force_basic_auth: true
     # All
     - name: Write .env file for participant
       ansible.builtin.copy:
@@ -264,10 +273,15 @@
           KC_HOSTNAME="{{ KC_HOSTNAME }}"
           EDC_KEYSTORE_PASSWORD="{{ key_password }}"
           LOGGING_HOUSE_SERVER_HOSTNAME={{ LHS_HOSTNAME }}
-          BROKER_HOSTNAME={{ BROKER_HOSTNAME }}
+          BROKER_DSP_URL={{ BROKER_API_ROOT }}/connectors/dsp
           OAUTH2_PROXY_CLIENT_ID={{ oauth2proxy_realm }}_client
           OAUTH2_PROXY_OIDC_ISSUER_URL="{{ KC_HOSTNAME }}/realms/{{ oauth2proxy_realm }}"
           OAUTH2_PROXY_CLIENT_SECRET={{ client_secret }}
+          CONNECTOR_HOSTNAME={{ connector_hostname }}
+          CONNECTOR_DOMAIN={{ connector_domain }}
+          CONNECTOR_PORT={{ connector_port }}
+          BROKER_PASSWORD={{ BROKER_PASSWORD }}
+          BROKER_USERNAME={{ BROKER_USERNAME }}
         mode: "0600"
     # All
     - name: Write instructions for participant

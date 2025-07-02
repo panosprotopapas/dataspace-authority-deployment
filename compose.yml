@@ -31,11 +31,10 @@ services:
   # `app` is started. If the migration fails, the service will not start. This script is idempotent.
   migrator:
     image: europe-west4-docker.pkg.dev/sacred-sol-99413/sth-public/sth-flyway-db-migration:v3.6
-    env_file:
-      - .env
-      - ./secrets/secrets.env
+    <<: *common
     command:
       - migrate
+    restart: "no"
     depends_on:
       database:
         condition: service_healthy
@@ -43,7 +42,6 @@ services:
   # STH: Runs the setup script on the app service. Runs once and stops. This script needs to be started
   # manually. It initializes the database with the necessary tables and data.
   installer:
-    <<: *common
     image: curlimages/curl:8.10.0
     command:
       - -XPOST
@@ -121,21 +119,10 @@ services:
     image: ${BROKER_PUBLISHER_IMAGE}
     ports:
       - "8320:5000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
     volumes:
       - ./component-data/broker-publisher/database:/tinydb
-    depends_on:
-      - mosquitto
-
-  mosquitto:
-    <<: *common
-    image: eclipse-mosquitto:latest
-    ports:
-      - "8321:1883"
-    volumes:
-      - ./component-data/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
-      - ./component-data/mosquitto/passwd.env:/mosquitto/config/passwd.env:ro
-      - ./component-data/mosquitto/entrypoint.sh:/entrypoint.sh
-    entrypoint: ["/entrypoint.sh"]
 
 volumes:
   postgres_data:
