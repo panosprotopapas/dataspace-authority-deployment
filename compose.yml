@@ -113,6 +113,11 @@ services:
     <<: *common
     ports:
       - "8331:4180"
+    volumes:
+      - ./secrets/oauth2-proxy.cfg:/etc/oauth2-proxy.cfg:ro
+    command:
+      - --config=/etc/oauth2-proxy.cfg
+      - --code-challenge-method=S256
 
   broker-publisher:
     <<: *common

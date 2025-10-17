@@ -132,12 +132,15 @@ BROKER_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
 echo "BROKER_PASSWORD=\"$BROKER_PASSWORD\"" >> "$SECRETS_FILE"
 echo "BROKER_PASSWORD: \"$BROKER_PASSWORD\"" >> "$ANSIBLE_VARS_YML"
 
-
 read -sp "Enter a secure password for the Keycloak admin account: " KEYCLOAK_ADMIN_PASSWORD
 echo ""
 echo ""
 echo "KEYCLOAK_ADMIN_PASSWORD=\"$KEYCLOAK_ADMIN_PASSWORD\"" >> "$SECRETS_FILE"
 echo "KEYCLOAK_ADMIN_PASSWORD: \"$KEYCLOAK_ADMIN_PASSWORD\"" >> "$ANSIBLE_VARS_YML"
+
+# Using secrets file, along with previous envs, create the oauth2-proxy config
+source ${SECRETS_FILE}
+envsubst < ./templates/oauth2-proxy.cfg > ./secrets/oauth2-proxy.cfg
 
 # Message user
 echo "Four files have been created. An .env file, a ./secrets/secrets.env file, a ./secrets/ansible_vars_including_secrets.yml, \
