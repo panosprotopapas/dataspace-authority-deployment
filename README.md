@@ -1,8 +1,11 @@
-![DISCO Logo](./DISCO.png)
+<!-- Centered logo at 50% width -->
+<p align="center">
+    <img src="./datacore.jpg" width="50%" alt="Datacore Logo">
+</p>
 
-# 🏛️ Deploy UFDS Authority Components
+# 🏛️ Deploy DataCore Authority Components
 
-Welcome to the UFDS Authority deployment guide! This document will walk you through setting up the core administrative components for the Urban Freight Data Space.
+Welcome to the DataCore Authority deployment guide! This document will walk you through setting up the core administrative components for your DataCore Data Space deployment.
 
 ## 📋 Prerequisites
 
@@ -102,6 +105,6 @@ Once your authority components are deployed, you can:
 
 ## 📞 Support
 
-For technical assistance or questions about authority deployment, please contact the development team.
+For technical assistance or questions about authority deployment, please contact Inlecom's development team.
 
 ---
