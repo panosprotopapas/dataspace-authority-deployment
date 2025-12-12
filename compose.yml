@@ -121,7 +121,7 @@ services:
 
   broker-publisher:
     <<: *common
-    image: ${BROKER_PUBLISHER_IMAGE}
+    image: ${BROKER_SERVER_IMAGE}
     ports:
       - "8320:5000"
     healthcheck:
