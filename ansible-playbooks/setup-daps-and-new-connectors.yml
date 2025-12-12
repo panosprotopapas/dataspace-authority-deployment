@@ -278,6 +278,7 @@
           OAUTH2_PROXY_OIDC_ISSUER_URL="{{ KC_HOSTNAME }}/realms/{{ oauth2proxy_realm }}"
           OAUTH2_PROXY_CLIENT_SECRET={{ client_secret }}
           CONNECTOR_HOSTNAME={{ connector_hostname }}
+          EDC_URL="https://{{ connector_hostname }}"
           CONNECTOR_DOMAIN={{ connector_domain }}
           CONNECTOR_PORT={{ connector_port }}
           BROKER_PASSWORD={{ BROKER_PASSWORD }}
