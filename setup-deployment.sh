@@ -21,6 +21,13 @@ read -p "Enter the domain: " KC_DOMAIN
 read -p "Enter the port: " KC_PORT
 echo "Resulting url for Keycloak based on user input: https://${KC_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}"
 echo ""
+echo "Resulting iss claim's value in all tokens issued by Keycloak for the data space's connectors will be: https://${KC_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}/realms/DAPS"
+echo ""
+
+echo "Set a friendly groupname to prefix all connector IDs in your data-space. This should be unique across any data-space federation you need to create:"
+read -p "Enter the groupname: " DS_GROUPNAME
+echo "Resulting groupname: ${DS_GROUPNAME}"
+echo ""
 
 echo "The accessible by all data space participants API endpoint of the Logging House Server to create and query logs, will be of the form: \
 https://<subdomain>.${KC_DOMAIN}:${KC_PORT}"
@@ -76,6 +83,9 @@ echo "EDC_OAUTH_PROVIDER_JWKS_URL=\"https://${KC_SUBDOMAIN}.${KC_DOMAIN}:${KC_PO
 echo "STH_SUBDOMAIN=\"$STH_SUBDOMAIN\"" >> "$ENV_FILE"
 echo "STH_SUBDOMAIN: \"$STH_SUBDOMAIN\"" >> "$ANSIBLE_VARS_YML"
 echo "AMPERSAND_SERVER_URL=\"https://${STH_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}\"" >> "$ENV_FILE"
+echo "DS_ISS: \"https://${KC_SUBDOMAIN}.${KC_DOMAIN}:${KC_PORT}/realms/DAPS\"" >> "$ANSIBLE_VARS_YML"
+echo "DS_GROUPNAME: \"$DS_GROUPNAME\"" >> "$ANSIBLE_VARS_YML"
+
 
 # Ask for internal IP
 read -p "Enter the internal IP address where Keycloak and the Logging House Server are deployed, e.g., 10.10.10.10: " INTERNAL_IP

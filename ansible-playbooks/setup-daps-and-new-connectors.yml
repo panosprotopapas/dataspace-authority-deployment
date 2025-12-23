@@ -2,8 +2,8 @@
 - name: Setup
   hosts: localhost
   vars_prompt:
-    - name: "connector_id"
-      prompt: "Enter connector-id to add as participant to UFDS"
+    - name: "connector_name"
+      prompt: "Enter connector-name to add as participant to UFDS (without the groupname prefix)"
       private: false
     - name: "connector_hostname"
       prompt: |
@@ -15,6 +15,9 @@
     - name: Load env-vars from secrets.yml
       ansible.builtin.include_vars:
         file: "../secrets/ansible_vars_including_secrets.yml"
+    - name: Combine DS_GROUPNAME and connector_name
+      set_fact:
+        connector_id: "{{ DS_GROUPNAME }}:{{ connector_name }}"
     # Parse connector_hostname into domain and port
     - name: Extract connector domain and port
       set_fact:
@@ -283,6 +286,8 @@
           CONNECTOR_PORT={{ connector_port }}
           BROKER_PASSWORD={{ BROKER_PASSWORD }}
           BROKER_USERNAME={{ BROKER_USERNAME }}
+          DS_GROUPNAME={{ DS_GROUPNAME }}
+          DS_ISS={{ DS_ISS }}
         mode: "0600"
     # All
     - name: Write instructions for participant
