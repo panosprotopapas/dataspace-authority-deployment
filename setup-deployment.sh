@@ -26,7 +26,6 @@ echo ""
 
 echo "Set a friendly groupname to prefix all connector IDs in your data-space. This should be unique across any data-space federation you need to create:"
 read -p "Enter the groupname: " DS_GROUPNAME
-echo "Resulting groupname: ${DS_GROUPNAME}"
 echo ""
 
 echo "The accessible by all data space participants API endpoint of the Logging House Server to create and query logs, will be of the form: \
@@ -93,8 +92,9 @@ echo "INTERNAL_IP=\"$INTERNAL_IP\"" >> "$ENV_FILE"
 echo ""
 
 # Ask for the dataspace admin connector id
-read -p "Enter the connector-id used by the data space admin or authority: " DATASPACE_ADMIN_PARTICIPANT_ID
-echo "DATASPACE_ADMIN_PARTICIPANT_ID=\"$DATASPACE_ADMIN_PARTICIPANT_ID\"" >> "$ENV_FILE"
+read -p "Enter the connector-id used by the data space admin or authority, this value will be prefixed by the DS_GROUPNAME: " DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX
+echo "DATASPACE_ADMIN_PARTICIPANT_ID=\"$DS_GROUPNAME:$DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX\"" >> "$ENV_FILE"
+echo "Resulting DATASPACE_ADMIN_PARTICIPANT_ID: ${DATASPACE_ADMIN_PARTICIPANT_ID}"
 echo ""
 
 # Add the broker user/admin usernames
