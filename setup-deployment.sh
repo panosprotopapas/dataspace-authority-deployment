@@ -94,7 +94,7 @@ echo ""
 # Ask for the dataspace admin connector id
 read -p "Enter the connector-id used by the data space admin or authority, this value will be prefixed by the DS_GROUPNAME: " DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX
 echo "DATASPACE_ADMIN_PARTICIPANT_ID=\"$DS_GROUPNAME:$DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX\"" >> "$ENV_FILE"
-echo "Resulting DATASPACE_ADMIN_PARTICIPANT_ID: "$DS_GROUPNAME:$DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX"
+echo "Resulting DATASPACE_ADMIN_PARTICIPANT_ID: $DS_GROUPNAME:$DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX"
 echo ""
 
 # Add the broker user/admin usernames
