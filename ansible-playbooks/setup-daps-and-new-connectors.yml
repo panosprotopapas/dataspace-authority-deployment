@@ -47,7 +47,7 @@
         auth_realm: "master"
         auth_username: "admin"
         auth_password: "{{ KEYCLOAK_ADMIN_PASSWORD }}"
-        # id: "DAPS"
+        id: "DAPS"
         realm: "DAPS"
         state: present
         enabled: true
@@ -59,7 +59,7 @@
         auth_realm: "master"
         auth_username: "admin"
         auth_password: "{{ KEYCLOAK_ADMIN_PASSWORD }}"
-        # id: "{{ oauth2proxy_realm }}"
+        id: "{{ oauth2proxy_realm }}"
         realm: "{{ oauth2proxy_realm }}"
         state: present
         enabled: true
@@ -208,7 +208,7 @@
         body_format: json
         body:
           username: "admin"
-          email: "{{ connector_id }}@change-me.com"
+          email: "{{ DS_GROUPNAME }}_{{ connector_name }}@change-me.com"
           enabled: true
           emailVerified: true
           credentials:
@@ -227,8 +227,8 @@
           Authorization: "Bearer {{ keycloak_token }}"
         body_format: json
         body:
-          username: "{{ connector_id }}"
-          email: "{{ connector_id }}@change-me.com"
+          username: "{{ DS_GROUPNAME }}_{{ connector_name }}"
+          email: "{{ DS_GROUPNAME }}_{{ connector_name }}@change-me.com"
           enabled: true
           emailVerified: true
           credentials:
@@ -302,7 +302,7 @@
              username=admin
              temporary_password={{ user_password }}
           6. To access the Vocabulary Hub please use the following credentials. It is required to change this initial password. Ensure the new password is secure!
-             username={{ connector_id }}
+             username={{ DS_GROUPNAME }}_{{ connector_name }}
              temporary_password={{ user_password }}
         mode: "0600"
     # All
