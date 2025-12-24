@@ -15,7 +15,7 @@
     - name: Load env-vars from secrets.yml
       ansible.builtin.include_vars:
         file: "../secrets/ansible_vars_including_secrets.yml"
-    - name: Combine DS_GROUPNAME and connector_name
+    - name: Set connector_id
       set_fact:
         connector_id: "{{ DS_GROUPNAME }}:{{ connector_name }}"
     # Parse connector_hostname into domain and port
@@ -26,7 +26,7 @@
     # Connector UI
     - name: Generate the realm name
       set_fact:
-        oauth2proxy_realm: "{{ connector_id }}_oauth2proxy"
+        oauth2proxy_realm: "{{ DS_GROUPNAME }}_{{ connector_name }}_oauth2proxy"
     # Connector UI & Vocabulary Hub
     - name: Generate random secret for client
       set_fact:
@@ -47,7 +47,7 @@
         auth_realm: "master"
         auth_username: "admin"
         auth_password: "{{ KEYCLOAK_ADMIN_PASSWORD }}"
-        id: "DAPS"
+        # id: "DAPS"
         realm: "DAPS"
         state: present
         enabled: true
@@ -59,7 +59,7 @@
         auth_realm: "master"
         auth_username: "admin"
         auth_password: "{{ KEYCLOAK_ADMIN_PASSWORD }}"
-        id: "{{ oauth2proxy_realm }}"
+        # id: "{{ oauth2proxy_realm }}"
         realm: "{{ oauth2proxy_realm }}"
         state: present
         enabled: true
