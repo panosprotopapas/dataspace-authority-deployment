@@ -5,7 +5,6 @@
     - name: "connector_name"
       prompt: "Enter connector-name to add as participant to UFDS (without the groupname prefix)"
       private: false
-      validate: '^[A-Za-z][A-Za-z0-9]*$'
     - name: "connector_hostname"
       prompt: |
         Enter the connector hostname of the connector-ui's URL that must be protected. This must be of the form https://{connector hostname}, e.g., https://connector.domain:443
@@ -13,6 +12,11 @@
       private: false
   tasks:
     # All
+    - name: Validate connector_name
+      assert:
+        that:
+          - connector_name is match("^[A-Za-z][A-Za-z0-9]*$")
+        fail_msg: "Invalid connector_name. It must start with a letter and contain only alphanumeric characters (A-Z, a-z, 0-9)."
     - name: Load env-vars from secrets.yml
       ansible.builtin.include_vars:
         file: "../secrets/ansible_vars_including_secrets.yml"
