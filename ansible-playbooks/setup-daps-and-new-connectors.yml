@@ -5,6 +5,7 @@
     - name: "connector_name"
       prompt: "Enter connector-name to add as participant to UFDS (without the groupname prefix)"
       private: false
+      validate: '^[A-Za-z][A-Za-z0-9]*$'
     - name: "connector_hostname"
       prompt: |
         Enter the connector hostname of the connector-ui's URL that must be protected. This must be of the form https://{connector hostname}, e.g., https://connector.domain:443
@@ -17,7 +18,7 @@
         file: "../secrets/ansible_vars_including_secrets.yml"
     - name: Set connector_id
       set_fact:
-        connector_id: "{{ DS_GROUPNAME }}:{{ connector_name }}"
+        connector_id: "{{ DS_GROUPNAME }}__{{ connector_name }}"
     # Parse connector_hostname into domain and port
     - name: Extract connector domain and port
       set_fact:
@@ -26,7 +27,7 @@
     # Connector UI
     - name: Generate the realm name
       set_fact:
-        oauth2proxy_realm: "{{ DS_GROUPNAME }}_{{ connector_name }}_oauth2proxy"
+        oauth2proxy_realm: "{{ connector_id }}_oauth2proxy"
     # Connector UI & Vocabulary Hub
     - name: Generate random secret for client
       set_fact:
@@ -208,7 +209,7 @@
         body_format: json
         body:
           username: "admin"
-          email: "{{ DS_GROUPNAME }}_{{ connector_name }}@change-me.com"
+          email: "{{ connector_id }}@change-me.com"
           enabled: true
           emailVerified: true
           credentials:
@@ -227,8 +228,8 @@
           Authorization: "Bearer {{ keycloak_token }}"
         body_format: json
         body:
-          username: "{{ DS_GROUPNAME }}_{{ connector_name }}"
-          email: "{{ DS_GROUPNAME }}_{{ connector_name }}@change-me.com"
+          username: "{{ connector_id }}"
+          email: "{{ connector_id }}@change-me.com"
           enabled: true
           emailVerified: true
           credentials:
@@ -302,7 +303,7 @@
              username=admin
              temporary_password={{ user_password }}
           6. To access the Vocabulary Hub please use the following credentials. It is required to change this initial password. Ensure the new password is secure!
-             username={{ DS_GROUPNAME }}_{{ connector_name }}
+             username={{ connector_id }}
              temporary_password={{ user_password }}
         mode: "0600"
     # All
