@@ -30,7 +30,7 @@ services:
   # STH: Runs database migration script on the database service. Runs to completion whenever the service
   # `app` is started. If the migration fails, the service will not start. This script is idempotent.
   migrator:
-    image: europe-west4-docker.pkg.dev/sacred-sol-99413/sth-public/sth-flyway-db-migration:v3.6
+    image: ${STH_MIGRATOR_IMAGE}
     <<: *common
     command:
       - migrate
@@ -42,7 +42,7 @@ services:
   # STH: Runs the setup script on the app service. Runs once and stops. This script needs to be started
   # manually. It initializes the database with the necessary tables and data.
   installer:
-    image: curlimages/curl:8.10.0
+    image: ${STH_CURL_IMAGE}
     command:
       - -XPOST
       - app/api/v1/sth-admin/setup:initialize
@@ -54,7 +54,7 @@ services:
   # database is initialized and ready to accept connections.
   database:
     <<: *common
-    image: mariadb:10.6
+    image: ${STH_MARIADB_IMAGE}
     command: ["--lower-case-table-names=1", "--sql-mode=ANSI,TRADITIONAL"]
     volumes:
       - sth-db-data:/var/lib/mysql
@@ -88,7 +88,7 @@ services:
   # image.
   mailcatcher:
     <<: *common
-    image: dockage/mailcatcher
+    image: ${STH_MAILCATCHER}
     ports:
       - 8340:1080 # Web interface
       - 8341:1025 # SMTP server
