@@ -162,8 +162,8 @@ while true; do
         print_error "Invalid connector-id. It must start with a letter and contain only alphanumeric characters (A-Z, a-z, 0-9). Please try again."
     fi
 done
-echo "DATASPACE_ADMIN_PARTICIPANT_ID=\"$DS_GROUPNAME__$DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX\"" >> "$ENV_FILE"
-print_result "Resulting DATASPACE_ADMIN_PARTICIPANT_ID: ${BOLD}$DS_GROUPNAME__$DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX${NC}"
+echo "DATASPACE_ADMIN_PARTICIPANT_ID=\"${DS_GROUPNAME}__${DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX}\"" >> "$ENV_FILE"
+print_result "Resulting DATASPACE_ADMIN_PARTICIPANT_ID: ${BOLD}${DS_GROUPNAME}__${DATASPACE_ADMIN_PARTICIPANT_ID_SUFFIX}${NC}"
 echo ""
 
 # Add the broker user/admin usernames

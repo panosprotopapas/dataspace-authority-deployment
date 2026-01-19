@@ -3,7 +3,7 @@
   hosts: localhost
   vars_prompt:
     - name: "connector_name"
-      prompt: "Enter connector-name to add as participant to UFDS (without the groupname prefix)"
+      prompt: "Enter connector-name to add as participant to the data space (without the groupname prefix)"
       private: false
     - name: "connector_hostname"
       prompt: |
